@@ -5,9 +5,12 @@ description = "High-quality audio translation web application"
 authors = ["Your Name <your.email@example.com>"]
 license = "MIT"
 keywords = ["nlp", "translation", "speech-processing"]
+# An app, not a library: there is no package folder to install.
+package-mode = false
 
 [tool.poetry.dependencies]
-python = "^3.9"
+# TTS 0.21 stops below 3.12. Current torch, streamlit and transformers start at 3.11.
+python = ">=3.11,<3.12"
 
 # Core dependencies
 streamlit = "^1.31.1"
@@ -15,29 +18,38 @@ pydub = "^0.25.1"
 python-dotenv = "^1.0.0"
 nltk = "^3.8.1"          # Text segmentation
 librosa = "^0.10.1"      # Advanced audio processing
-soundfile = "^0.12.1"    # Audio file I/O
+soundfile = "^0.13.0"    # Audio file I/O (transformers[audio] 5.23+ needs 0.13)
 ffmpeg-python = "^0.2.0" # FFmpeg integration
 
 # Machine learning frameworks
-torch = { version = "^2.2.1", source = "pytorch" }
-transformers = { version = "^4.38.2", extras = ["audio"] }
+# Linux takes CPU-only wheels from the PyTorch index. That index has no "+cpu"
+# wheel for macOS, so other systems use PyPI.
+torch = [
+    { version = "^2.2.1", source = "pytorch", markers = "platform_system == 'Linux'" },
+    { version = "^2.2.1", markers = "platform_system != 'Linux'" },
+]
+transformers = { version = "^5.10.0", extras = ["audio"] }
 
 # Text-to-speech engine
 TTS = "^0.21.0"
 
 # Platform-specific dependencies
-torchaudio = { version = "^2.2.1", source = "pytorch", optional = true }
+torchaudio = [
+    { version = "^2.2.1", source = "pytorch", optional = true, markers = "platform_system == 'Linux'" },
+    { version = "^2.2.1", optional = true, markers = "platform_system != 'Linux'" },
+]
 
 [tool.poetry.group.dev.dependencies]
-black = "^24.3.0"
+black = "^26.10.1"
 flake8 = "^6.1.0"
 mypy = "^1.8.0"
-pytest = "^8.0.2"
+pytest = "^9.0.3"
 
 [[tool.poetry.source]]
 name = "pytorch"
 url = "https://download.pytorch.org/whl/cpu"
-priority = "primary"
+# "explicit": only torch and torchaudio use this index. "primary" switched PyPI off.
+priority = "explicit"
 
 [build-system]
 requires = ["poetry-core>=1.3.2"]
@@ -49,7 +61,7 @@ gpu = ["torchaudio"]
 [tool.poetry.scripts]
 start = "app:main"
 
-[project.urls]
+[tool.poetry.urls]
 Documentation = "https://github.com/yourusername/audio-translator/wiki"
 Issue-Tracker = "https://github.com/yourusername/audio-translator/issues"
 
