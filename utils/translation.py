@@ -37,7 +37,7 @@ def translate_text(text):
         # Generate translation
         outputs = model.generate(
             **inputs,
-            forced_bos_token_id=tokenizer.lang_code_to_id["zho_Hans"],
+            forced_bos_token_id=tokenizer.convert_tokens_to_ids("zho_Hans"),
             max_new_tokens=1024
         )
         translated_chunks.append(tokenizer.decode(outputs[0], skip_special_tokens=True))
